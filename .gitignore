@@ -8,3 +8,5 @@ response.json
 paypal_response.txt
 token.txt
 *.save
+node_modules/
+package-lock.json
