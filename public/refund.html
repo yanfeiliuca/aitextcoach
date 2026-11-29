@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Refund Request — AI Text Coach</title>
+  <meta name="description" content="Request a refund for AI Text Coach Pro within 14 days of purchase.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://aitextcoach.com/refund" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF9F6',
+            charcoal: { 900: '#1C1C1E', 800: '#2C2C2E', 700: '#3A3A3C' },
+            rose: { 400: '#C98A8F', 500: '#B76E79', 600: '#9E5661' },
+            ink: '#1A1A1A',
+            muted: '#6B6B6B',
+            line: '#E5E5E5',
+          },
+          fontFamily: {
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+            sans: ['DM Sans', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-CZSYZXPKV1"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-CZSYZXPKV1');
+  </script>
+</head>
+<body class="bg-cream text-ink font-sans antialiased">
+
+  <nav class="py-5 px-4 border-b border-line">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <a href="/" class="font-serif text-xl font-semibold">AI Text Coach</a>
+      <a href="/" class="text-sm text-muted hover:text-ink transition">Back to site</a>
+    </div>
+  </nav>
+
+  <main class="max-w-3xl mx-auto px-4 py-12">
+    <h1 class="font-serif text-3xl sm:text-4xl font-semibold mb-3">Request a refund</h1>
+    <p class="text-muted mb-8 text-sm leading-relaxed">
+      Pro is a <strong class="text-ink">one-time payment</strong>, not a subscription — there is nothing to cancel.
+      If it is not right for you, request a refund within <strong class="text-ink">14 days</strong> of purchase.
+      Pick the closest reason below; we do not make you argue for it.
+    </p>
+
+    <form id="refundForm" class="space-y-8">
+
+      <div>
+        <label for="email" class="block text-sm font-medium mb-2">Email used at checkout</label>
+        <input id="email" type="email" required placeholder="you@example.com"
+          class="w-full px-4 py-3 border border-line bg-white text-sm focus:outline-none focus:border-charcoal-800">
+        <p class="text-xs text-muted mt-1">We match your purchase by this email — it is the only identifier we store.</p>
+      </div>
+
+      <div>
+        <label for="orderId" class="block text-sm font-medium mb-2">
+          PayPal order ID <span class="text-muted font-normal">(optional, speeds things up)</span>
+        </label>
+        <input id="orderId" type="text" placeholder="e.g. 5O190127TN364715T"
+          class="w-full px-4 py-3 border border-line bg-white text-sm focus:outline-none focus:border-charcoal-800">
+      </div>
+
+      <fieldset>
+        <legend class="block text-sm font-medium mb-3">Why are you asking for a refund?</legend>
+        <div class="space-y-3">
+
+          <label class="flex items-start gap-3 p-4 border border-line bg-white cursor-pointer hover:border-charcoal-800 transition">
+            <input type="radio" name="reason" value="not_better" class="mt-1" required>
+            <span class="text-sm">The rewritten text was not better than my original</span>
+          </label>
+
+          <label class="flex items-start gap-3 p-4 border border-line bg-white cursor-pointer hover:border-charcoal-800 transition">
+            <input type="radio" name="reason" value="used_once" class="mt-1">
+            <span class="text-sm">I only needed it for a single task</span>
+          </label>
+
+          <label class="flex items-start gap-3 p-4 border border-line bg-white cursor-pointer hover:border-charcoal-800 transition">
+            <input type="radio" name="reason" value="free_enough" class="mt-1">
+            <span class="text-sm">The free plan turned out to be enough for me</span>
+          </label>
+
+          <label class="flex items-start gap-3 p-4 border border-line bg-white cursor-pointer hover:border-charcoal-800 transition">
+            <input type="radio" name="reason" value="not_working" class="mt-1">
+            <span class="text-sm">Something did not work (errors, wrong style, or limits)</span>
+          </label>
+
+          <label class="flex items-start gap-3 p-4 border border-line bg-white cursor-pointer hover:border-charcoal-800 transition">
+            <input type="radio" name="reason" value="changed_mind" class="mt-1">
+            <span class="text-sm">I bought by mistake or changed my mind</span>
+          </label>
+
+        </div>
+      </fieldset>
+
+      <div>
+        <label for="note" class="block text-sm font-medium mb-2">
+          Anything else? <span class="text-muted font-normal">(optional, max 500 characters)</span>
+        </label>
+        <textarea id="note" rows="4" maxlength="500"
+          class="w-full px-4 py-3 border border-line bg-white text-sm focus:outline-none focus:border-charcoal-800"
+          placeholder="What went wrong, or what would have made it work for you?"></textarea>
+      </div>
+
+      <div>
+        <button type="submit" id="submitBtn"
+          class="w-full sm:w-auto px-8 py-3 bg-charcoal-900 text-white text-sm font-medium hover:bg-black transition disabled:opacity-50">
+          Submit refund request
+        </button>
+        <p class="text-xs text-muted mt-3">
+          Refunds return to the PayPal account you paid with and usually appear within 3–5 business days.
+        </p>
+      </div>
+
+      <div id="result" class="hidden p-4 border text-sm"></div>
+    </form>
+
+    <p class="text-xs text-muted mt-10">
+      Prefer email? Write to <a class="underline text-ink" href="mailto:support@aitextcoach.com">support@aitextcoach.com</a>.
+    </p>
+  </main>
+
+  <footer class="py-10 px-4 border-t border-line">
+    <div class="max-w-3xl mx-auto text-center">
+      <p class="font-serif text-lg font-semibold mb-2">AI Text Coach</p>
+      <p class="text-xs text-muted mb-4">Make AI writing actually good.</p>
+      <p class="text-xs text-muted">
+        <a href="/" class="hover:text-ink transition">Home</a>
+        <span class="mx-3 text-line">·</span>
+        <a href="/blog" class="hover:text-ink transition">Blog</a>
+        <span class="mx-3 text-line">·</span>
+        <a href="/privacy" class="hover:text-ink transition">Privacy Policy</a>
+        <span class="mx-3 text-line">·</span>
+        <a href="/terms" class="hover:text-ink transition">Terms of Service</a>
+        <span class="mx-3 text-line">·</span>
+        <a href="mailto:support@aitextcoach.com" class="hover:text-ink transition">Contact</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const API_BASE = 'https://api.aitextcoach.com';
+    const form = document.getElementById('refundForm');
+    const result = document.getElementById('result');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function show(type, html) {
+      result.className = 'p-4 border text-sm ' + (type === 'ok'
+        ? 'bg-green-50 border-green-200 text-green-900'
+        : 'bg-red-50 border-red-200 text-red-900');
+      result.innerHTML = html;
+      result.classList.remove('hidden');
+      result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting…';
+
+      const payload = {
+        email: document.getElementById('email').value.trim().toLowerCase(),
+        orderId: document.getElementById('orderId').value.trim() || undefined,
+        reason: (form.querySelector('input[name="reason"]:checked') || {}).value,
+        note: document.getElementById('note').value.trim(),
+      };
+
+      if (!payload.reason) {
+        show('err', 'Please choose a reason.');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit refund request';
+        return;
+      }
+
+      try {
+        const res = await fetch(API_BASE + '/api/refund-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (data.status === 'refunded') {
+          show('ok', `<strong>Refund issued.</strong><br>$${Number(data.amount).toFixed(2)} is on its way back to your PayPal account (usually 3–5 business days).`);
+          form.reset();
+        } else if (data.status === 'requested') {
+          show('ok', `<strong>Request received.</strong><br>${data.message || 'We review refund requests within 2 business days.'}`);
+          form.reset();
+        } else if (data.status === 'already_refunded') {
+          show('ok', 'This purchase has already been refunded.');
+        } else if (data.status === 'outside_window') {
+          show('err', `This purchase is older than ${data.limit_days} days, so it is outside our automatic refund window. Email <a class="underline" href="mailto:support@aitextcoach.com">support@aitextcoach.com</a> and we will look at it.`);
+        } else if (data.error === 'purchase_not_found') {
+          show('err', 'We could not find a purchase for that email. Check the address, or add your PayPal order ID.');
+        } else {
+          show('err', 'Something went wrong: ' + (data.error || 'unknown error'));
+        }
+      } catch (err) {
+        show('err', 'Network error. Please try again or email <a class="underline" href="mailto:support@aitextcoach.com">support@aitextcoach.com</a>.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit refund request';
+      }
+    });
+  </script>
+</body>
+</html>

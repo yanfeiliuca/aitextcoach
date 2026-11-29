@@ -60,6 +60,7 @@ export async function callDeepSeek(
     simple: `Rewrite the following text to be simpler and easier to understand. Use plain language, shorter sentences, and clear explanations:\n\n${text}`,
     creative: `Rewrite the following text to be more creative and engaging. Use vivid language, storytelling elements, and compelling narrative:\n\n${text}`,
     business: `Rewrite the following text for a business context. Make it clear, actionable, and professional:\n\n${text}`,
+    concise: `Rewrite the following text to be as concise as possible. Remove filler, redundancy and hedging while keeping every fact and the original meaning:\n\n${text}`,
   };
 
   const prompt = prompts[style] || prompts.casual;

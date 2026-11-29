@@ -9,6 +9,10 @@ export interface Env {
   PAYPAL_WEBHOOK_ID: string;
   PAYPAL_MODE: string;
   PAYPAL_PLAN_ID: string;
+  PRO_PRICE?: string;
+  REFUND_DAYS?: string;
+  AUTO_REFUND?: string;
+  ADMIN_TOKEN?: string;
 }
 
 // ============ USERS ============
@@ -128,3 +132,111 @@ export async function getStats(db: D1Database): Promise<StatsResult> {
 
   return { today: todayStats, total: totalStats, daily_breakdown: breakdown };
 }
+
+// ============ ONE-TIME PURCHASES ============
+
+export interface PurchaseRow {
+  id: number;
+  email: string;
+  order_id: string;
+  capture_id: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  captured_at: string | null;
+}
+
+export async function recordPurchase(
+  db: D1Database,
+  p: { email: string; orderId: string; captureId?: string | null; amount: number; currency?: string }
+): Promise<void> {
+  await db
+    .prepare(`
+      INSERT INTO purchases (email, order_id, capture_id, amount, currency, status, captured_at)
+      VALUES (?, ?, ?, ?, ?, 'completed', datetime('now'))
+      ON CONFLICT(order_id) DO UPDATE SET
+        status = 'completed',
+        capture_id = COALESCE(EXCLUDED.capture_id, purchases.capture_id)
+    `)
+    .bind(p.email.toLowerCase().trim(), p.orderId, p.captureId || null, p.amount, p.currency || "USD")
+    .run();
+}
+
+export async function getPurchaseByOrderId(db: D1Database, orderId: string): Promise<PurchaseRow | null> {
+  return await db.prepare("SELECT * FROM purchases WHERE order_id = ?").bind(orderId).first<PurchaseRow>();
+}
+
+export async function latestPurchaseByEmail(db: D1Database, email: string): Promise<PurchaseRow | null> {
+  return await db
+    .prepare("SELECT * FROM purchases WHERE email = ? ORDER BY id DESC LIMIT 1")
+    .bind(email.toLowerCase().trim())
+    .first<PurchaseRow>();
+}
+
+export async function markPurchaseRefunded(db: D1Database, orderId: string): Promise<void> {
+  await db.prepare("UPDATE purchases SET status = 'refunded' WHERE order_id = ?").bind(orderId).run();
+}
+
+export async function revokeProUser(db: D1Database, email: string): Promise<void> {
+  await db
+    .prepare("UPDATE users SET is_pro = 0 WHERE email = ?")
+    .bind(email.toLowerCase().trim())
+    .run();
+}
+
+// ============ REFUND REQUESTS ============
+
+export interface RefundRequestRow {
+  id: number;
+  email: string;
+  order_id: string;
+  reason: string;
+  note: string | null;
+  status: string;
+  refund_id: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export async function insertRefundRequest(
+  db: D1Database,
+  r: { email: string; orderId: string; reason: string; note?: string }
+): Promise<number> {
+  const res = await db
+    .prepare(`INSERT INTO refund_requests (email, order_id, reason, note, status) VALUES (?, ?, ?, ?, 'requested')`)
+    .bind(r.email.toLowerCase().trim(), r.orderId, r.reason, (r.note || "").slice(0, 500))
+    .run();
+  return Number(res.meta?.last_row_id ?? 0);
+}
+
+export async function openRefundForOrder(db: D1Database, orderId: string): Promise<RefundRequestRow | null> {
+  return await db
+    .prepare("SELECT * FROM refund_requests WHERE order_id = ? AND status IN ('requested','refunded') LIMIT 1")
+    .bind(orderId)
+    .first<RefundRequestRow>();
+}
+
+export async function getRefundRequest(db: D1Database, id: number): Promise<RefundRequestRow | null> {
+  return await db.prepare("SELECT * FROM refund_requests WHERE id = ?").bind(id).first<RefundRequestRow>();
+}
+
+export async function setRefundRequestStatus(
+  db: D1Database,
+  id: number,
+  status: string,
+  refundId?: string | null
+): Promise<void> {
+  await db
+    .prepare("UPDATE refund_requests SET status = ?, refund_id = COALESCE(?, refund_id), decided_at = datetime('now') WHERE id = ?")
+    .bind(status, refundId || null, id)
+    .run();
+}
+
+export async function listRefundRequests(db: D1Database, status = "requested"): Promise<RefundRequestRow[]> {
+  const res = await db
+    .prepare("SELECT * FROM refund_requests WHERE status = ? ORDER BY id DESC LIMIT 100")
+    .bind(status)
+    .all<RefundRequestRow>();
+  return res.results || [];
+}
+

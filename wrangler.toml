@@ -18,8 +18,16 @@ id = "d7a5905888bd474e843f23554d565548"
 PAYPAL_MODE = "sandbox"
 PAYPAL_PLAN_ID = "P-7SB75295DK0602635NJFH34Q"
 PAYPAL_CLIENT_ID = "AdtYR0zkWzQfqViuiRqDPao6Dp1nwr-nXNNcBG3scWj0BFr3_zUTc-1IsGf95NqDb2gLaD8S20LLaFBl"
+# One-time Pro price (USD). PayPal takes 3.49% + $0.49 per domestic transaction.
+PRO_PRICE = "9.90"
+# Refund window in days, counted from the capture time
+REFUND_DAYS = "14"
+# "true"  = refund automatically when the customer submits within the window
+# "false" = record the request only; approve manually via POST /api/refund/approve
+AUTO_REFUND = "true"
 
 # Secrets (not in this file):
 # DS_API_KEY
 # PAYPAL_CLIENT_SECRET
 # PAYPAL_WEBHOOK_ID  ← set via: wrangler secret put PAYPAL_WEBHOOK_ID
+# ADMIN_TOKEN        ← required only when AUTO_REFUND = "false"

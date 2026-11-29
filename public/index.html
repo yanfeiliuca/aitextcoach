@@ -251,14 +251,14 @@
           <div class="text-center mb-8">
             <span class="inline-block text-[10px] tracking-[0.2em] uppercase text-rose-400 mb-3">Recommended</span>
             <h3 class="font-serif text-xl font-semibold">Pro</h3>
-            <p class="font-serif text-4xl font-semibold mt-3">$0.99</p>
-            <p class="text-xs text-white/60 mt-1">per month</p>
+            <p class="font-serif text-4xl font-semibold mt-3">$9.90</p>
+            <p class="text-xs text-white/60 mt-1">one-time · no subscription</p>
           </div>
           <ul class="space-y-3 text-sm text-white/80">
             <li class="flex items-center gap-3"><svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg> 5,000 characters/day</li>
             <li class="flex items-center gap-3"><svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg> All 5 writing styles</li>
             <li class="flex items-center gap-3"><svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg> No signup required</li>
-            <li class="flex items-center gap-3"><svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg> Cancel anytime</li>
+            <li class="flex items-center gap-3"><svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg> 14-day refund policy</li>
           </ul>
           <button id="proPlanBtn" onclick="showPayPalModal()" class="w-full mt-8 py-3 px-4 bg-[#0070BA] hover:bg-[#003087] text-white text-sm font-medium transition flex items-center justify-center gap-2">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -267,7 +267,7 @@
             </svg>
             Upgrade to Pro
           </button>
-          <p class="text-[10px] text-white/40 mt-2 text-center">Secure payment. Cancel anytime.</p>
+          <p class="text-[10px] text-white/40 mt-2 text-center">One-time payment · refundable within 14 days</p>
         </div>
       </div>
     </div>
@@ -282,6 +282,8 @@
         <a href="/privacy" class="hover:text-ink transition">Privacy Policy</a>
         <span class="mx-3 text-line">·</span>
         <a href="/terms" class="hover:text-ink transition">Terms of Service</a>
+        <span class="mx-3 text-line">·</span>
+        <a href="/refund" class="hover:text-ink transition">Refund request</a>
         <span class="mx-3 text-line">·</span>
         <a href="mailto:support@aitextcoach.com" class="hover:text-ink transition">Contact</a>
       </p>
@@ -298,7 +300,7 @@
       <div class="text-center mb-6">
         <span class="inline-block text-[10px] tracking-[0.2em] uppercase text-rose-600 mb-2">AI Text Coach Pro</span>
         <h3 class="font-serif text-2xl font-semibold">Upgrade to Pro</h3>
-        <p class="font-serif text-3xl font-semibold mt-2">$0.99<span class="text-sm font-normal text-muted">/month</span></p>
+        <p class="font-serif text-3xl font-semibold mt-2">$9.90<span class="text-sm font-normal text-muted"> one-time</span></p>
       </div>
 
       <div class="space-y-3 text-sm text-muted mb-6">
@@ -311,7 +313,7 @@
         <label class="block text-sm font-medium text-ink mb-2">Email for Pro activation</label>
         <input type="email" id="paypalEmail" placeholder="your@email.com" 
           class="w-full px-4 py-3 border border-line bg-cream text-sm focus:outline-none focus:border-charcoal-800 transition">
-        <p class="text-xs text-muted mt-1">This email will be linked to your Pro subscription.</p>
+        <p class="text-xs text-muted mt-1">Your purchase is linked to this email. One-time payment, no subscription.</p>
       </div>
 
       <div id="paypal-button-container" class="min-h-[45px]"></div>
@@ -338,8 +340,8 @@
         const res = await fetch(API_BASE + '/api/config');
         appConfig = await res.json();
         
-        // If PayPal is configured, load SDK
-        if (appConfig.paypal_client_id && appConfig.paypal_plan_id) {
+        // One-time checkout: only the client id is required (no plan/subscription)
+        if (appConfig.paypalClientId) {
           loadPayPalSDK();
         }
         
@@ -353,7 +355,7 @@
     function loadPayPalSDK() {
       if (paypalLoaded) return;
       const script = document.createElement('script');
-      script.src = `https://www.paypal.com/sdk/js?client-id=${appConfig.paypal_client_id}&vault=true&intent=subscription&currency=USD`;
+      script.src = `https://www.paypal.com/sdk/js?client-id=${appConfig.paypalClientId}&currency=${appConfig.currency || 'USD'}&components=buttons`;
       script.setAttribute('data-sdk-integration-source', 'button-factory');
       script.onload = () => { paypalLoaded = true; };
       script.onerror = () => { 
@@ -384,7 +386,7 @@
       // Render PayPal button if SDK loaded
       if (paypalLoaded && window.paypal) {
         renderPayPalButton();
-      } else if (appConfig.paypal_client_id) {
+      } else if (appConfig.paypalClientId) {
         // Show loading state
         document.getElementById('paypal-button-container').innerHTML = '<p class="text-sm text-muted text-center py-4">Loading PayPal...</p>';
         // Retry with backoff
@@ -424,15 +426,26 @@
           shape: 'rect',
           color: 'gold',
           layout: 'vertical',
-          label: 'subscribe'
+          label: 'paypal',
+          height: 45
         },
-        createSubscription: function(data, actions) {
-          return actions.subscription.create({
-            plan_id: appConfig.paypal_plan_id
+        // One-time payment: the server decides the price, the browser never sends an amount
+        createOrder: async function() {
+          const email = (document.getElementById('paypalEmail').value || '').trim().toLowerCase();
+          if (!email) {
+            throw new Error('Email is required so your purchase can be matched to you.');
+          }
+          const res = await fetch(API_BASE + '/api/order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email })
           });
+          const data = await res.json();
+          if (!res.ok || !data.id) throw new Error(data.error || 'Could not create order');
+          return data.id;
         },
-        onApprove: async function(data, actions) {
-          await activatePro(data.subscriptionID);
+        onApprove: async function(data) {
+          await captureOrder(data.orderID);
         },
         onError: function(err) {
           document.getElementById('payPalError').textContent = 'Payment error: ' + (err.message || 'Unknown error');
@@ -441,31 +454,30 @@
       }).render('#paypal-button-container');
     }
 
-    async function activatePro(subscriptionId) {
+    async function captureOrder(orderId) {
       const email = document.getElementById('paypalEmail').value.trim().toLowerCase();
-      
+
       if (!email) {
         document.getElementById('payPalError').textContent = 'Please enter your email for Pro activation.';
         document.getElementById('payPalError').classList.remove('hidden');
         return;
       }
-      
+
       try {
-        const res = await fetch(API_BASE + '/api/activate-pro', {
+        const res = await fetch(API_BASE + '/api/capture', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, subscription_id: subscriptionId })
+          body: JSON.stringify({ orderId: orderId, email: email })
         });
-        
+
         const data = await res.json();
-        
-        if (data.success) {
-          // Do NOT persist email to localStorage — user privacy requirement
+
+        if (res.ok && data.pro) {
           isPro = true;
-          
+
           document.getElementById('payPalSuccess').classList.remove('hidden');
           updateProUI();
-          
+
           setTimeout(() => {
             hidePayPalModal();
           }, 2000);
