@@ -31,3 +31,6 @@ AUTO_REFUND = "true"
 # PAYPAL_CLIENT_SECRET
 # PAYPAL_WEBHOOK_ID  ← set via: wrangler secret put PAYPAL_WEBHOOK_ID
 # ADMIN_TOKEN        ← required only when AUTO_REFUND = "false"
+
+# Pages static output (lets `wrangler pages deploy` read config instead of CLI flags)
+pages_build_output_dir = "./public"
