@@ -2,6 +2,9 @@ name = "aitextcoach"
 main = "src/index.ts"
 compatibility_date = "2025-07-01"
 
+# Pages 静态目录（顶层键：必须写在任何 [table] 之前）
+pages_build_output_dir = "./public"
+
 # D1 Database binding
 [[d1_databases]]
 binding = "DB"
@@ -32,5 +35,3 @@ AUTO_REFUND = "true"
 # PAYPAL_WEBHOOK_ID  ← set via: wrangler secret put PAYPAL_WEBHOOK_ID
 # ADMIN_TOKEN        ← required only when AUTO_REFUND = "false"
 
-# Pages static output (lets `wrangler pages deploy` read config instead of CLI flags)
-pages_build_output_dir = "./public"
