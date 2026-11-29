@@ -60,7 +60,7 @@
         <h2 class="font-serif text-lg font-semibold mb-3">What we collect</h2>
         <p class="mb-3">We collect only what is necessary to run the service:</p>
         <ul class="list-disc pl-5 space-y-1">
-          <li><strong>Email address</strong> — only if you choose to subscribe to Pro. Used solely to link your subscription and grant Pro access.</li>
+          <li><strong>Email address</strong> — only if you buy Pro. Used solely to link your one-time purchase and grant Pro access.</li>
           <li><strong>Text you submit</strong> — sent to our AI processing API to generate results. We do not store or log the content of your submissions.</li>
           <li><strong>Usage counts</strong> — characters processed per day, keyed by email (Pro users) or IP address (free users). Used only for daily quota enforcement.</li>
           <li><strong>Analytics</strong> — page views and interactions via Google Analytics 4 and Microsoft Clarity. These are aggregate and anonymized where possible.</li>
@@ -80,7 +80,7 @@
       <section>
         <h2 class="font-serif text-lg font-semibold mb-3">Third-party services</h2>
         <ul class="list-disc pl-5 space-y-1">
-          <li><strong>PayPal</strong> — handles all payment processing. We receive a subscription ID and your email from PayPal to activate Pro; we do not see your payment card details.</li>
+          <li><strong>PayPal</strong> — handles all payment processing. We receive an order ID, the payment amount and your email from PayPal to activate Pro; we do not see your payment card details.</li>
           <li><strong>DeepSeek AI</strong> — processes your text submissions via API. Your text is sent to DeepSeek servers for AI enhancement and is subject to DeepSeek's data policies.</li>
           <li><strong>Cloudflare</strong> — hosts the service infrastructure (Workers, Pages, D1 database). Data is processed on Cloudflare's global network.</li>
           <li><strong>Google Analytics 4</strong> — collects anonymized usage data.</li>
@@ -90,7 +90,7 @@
 
       <section>
         <h2 class="font-serif text-lg font-semibold mb-3">Data retention</h2>
-        <p>Daily usage counts are retained for 90 days and then deleted. Email and subscription status for Pro users are retained as long as the subscription is active. Upon cancellation, your Pro status is removed within 24 hours and your email is retained for up to 30 days before deletion.</p>
+        <p>Daily usage counts are retained for 90 days and then deleted. Email and Pro status are retained while Pro access is active. If you request a refund, Pro access ends immediately and the purchase record is kept for accounting purposes while your email is retained for up to 30 days before deletion.</p>
       </section>
 
       <section>
@@ -116,6 +116,8 @@
         <a href="/privacy" class="hover:text-ink transition">Privacy Policy</a>
         <span class="mx-3 text-line">·</span>
         <a href="/terms" class="hover:text-ink transition">Terms of Service</a>
+        <span class="mx-3 text-line">·</span>
+        <a href="/refund" class="hover:text-ink transition">Refund request</a>
         <span class="mx-3 text-line">·</span>
         <a href="mailto:support@aitextcoach.com" class="hover:text-ink transition">Contact</a>
       </p>

@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "build:test": "wrangler deploy --dry-run --outdir=dist",
+    "test": "npm run build:test && node tests/worker.test.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260716.1",

@@ -6,17 +6,11 @@ import {
   trackClick, getStats, type Env,
 } from "./db";
 import { callDeepSeek, loadBudget, checkBudget } from "./deepseek";
-
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  "Content-Type": "application/json",
-};
-
-function jsonResponse(data: any, status = 200): Response {
-  return new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
-}
+import { CORS_HEADERS, jsonResponse, normalizeEmail } from "./http";
+import {
+  handleOrder, handleCapture, handleRefundRequest, handleRefundApprove,
+  handleRefundReasons, onCaptureCompleted, onCaptureRefunded, paypalBase,
+} from "./payments";
 
 function getClientIp(request: Request): string {
   return request.headers.get("CF-Connecting-IP") || "unknown";
@@ -26,6 +20,10 @@ function getToday(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+const FREE_CHARS = 500;
+const PRO_CHARS = 5000;
+const FREE_STYLES = new Set(["casual", "concise"]);
+
 // ============ ROUTE HANDLERS ============
 
 async function handleConfig(env: Env): Promise<Response> {
@@ -33,6 +31,13 @@ async function handleConfig(env: Env): Promise<Response> {
     paypalClientId: env.PAYPAL_CLIENT_ID,
     paypalMode: env.PAYPAL_MODE,
     paypalPlanId: env.PAYPAL_PLAN_ID,
+    price: Number(env.PRO_PRICE || "9.90").toFixed(2),
+    currency: "USD",
+    billing: "one_time",
+    refundDays: Number(env.REFUND_DAYS || "14"),
+    freeChars: FREE_CHARS,
+    proChars: PRO_CHARS,
+    freeStyles: Array.from(FREE_STYLES),
   });
 }
 
@@ -58,37 +63,42 @@ async function handleEnhance(request: Request, env: Env): Promise<Response> {
   }
 
   const text = body.text || "";
-  const style = body.style || "casual";
-  const email = (body.email || "").toLowerCase().trim() || null;
+  const style = String(body.style || "casual").toLowerCase();
+  const email = normalizeEmail(body.email) || null;
 
   if (!text || text.length < 3) {
     return jsonResponse({ error: "Text too short (min 3 chars)" }, 400);
   }
-  if (text.length > 5000) {
-    return jsonResponse({ error: "Text too long (max 5000 chars)" }, 400);
+  if (text.length > PRO_CHARS) {
+    return jsonResponse({ error: `Text too long (max ${PRO_CHARS} chars)` }, 400);
   }
 
   // Use email if provided, otherwise fall back to IP for quota tracking
   const quotaKey = email || `ip:${getClientIp(request)}`;
   const pro = await isProUser(env.DB, email);
+
+  // Styles are gated server-side; the UI lock alone is not a boundary
+  if (!pro && !FREE_STYLES.has(style)) {
+    return jsonResponse({ error: "style_locked", style, pro: false }, 403);
+  }
+
   const todayUsage = await getTodayUsage(env.DB, quotaKey);
 
-  const FREE_LIMIT = 500;
-  const PRO_LIMIT = 5000;
-
-  if (!pro && todayUsage + text.length > FREE_LIMIT) {
+  if (!pro && todayUsage + text.length > FREE_CHARS) {
     return jsonResponse({
       error: "Daily free limit reached",
       upgrade: true,
       used: todayUsage,
-      limit: FREE_LIMIT,
+      limit: FREE_CHARS,
+      pro: false,
     }, 429);
   }
-  if (pro && todayUsage + text.length > PRO_LIMIT) {
+  if (pro && todayUsage + text.length > PRO_CHARS) {
     return jsonResponse({
       error: "Daily Pro limit reached",
       used: todayUsage,
-      limit: PRO_LIMIT,
+      limit: PRO_CHARS,
+      pro: true,
     }, 429);
   }
 
@@ -105,11 +115,12 @@ async function handleEnhance(request: Request, env: Env): Promise<Response> {
     result: dsResult.result,
     style,
     chars_used: todayUsage + text.length,
-    limit: pro ? 5000 : 500,
+    limit: pro ? PRO_CHARS : FREE_CHARS,
     pro,
   });
 }
 
+/** Legacy subscription activation (kept for old clients; new flow uses /api/capture) */
 async function handleActivatePro(request: Request, env: Env): Promise<Response> {
   let body: any;
   try {
@@ -119,20 +130,14 @@ async function handleActivatePro(request: Request, env: Env): Promise<Response> 
   }
 
   const subscriptionId = body.subscriptionId || "";
-  const email = (body.email || "").toLowerCase().trim();
+  const email = normalizeEmail(body.email);
 
   if (!email || !subscriptionId) {
     return jsonResponse({ error: "Missing email or subscriptionId" }, 400);
   }
 
-  // Verify subscription with PayPal (sandbox/live)
-  const paypalUrl = env.PAYPAL_MODE === "sandbox"
-    ? "https://api.sandbox.paypal.com"
-    : "https://api.paypal.com";
-
   try {
-    // Get access token
-    const authResp = await fetch(`${paypalUrl}/v1/oauth2/token`, {
+    const authResp = await fetch(`${paypalBase(env)}/v1/oauth2/token`, {
       method: "POST",
       headers: {
         "Authorization": `Basic ${btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`)}`,
@@ -148,8 +153,7 @@ async function handleActivatePro(request: Request, env: Env): Promise<Response> 
     const authData = await authResp.json() as any;
     const accessToken = authData.access_token;
 
-    // Verify subscription
-    const subResp = await fetch(`${paypalUrl}/v1/billing/subscriptions/${subscriptionId}`, {
+    const subResp = await fetch(`${paypalBase(env)}/v1/billing/subscriptions/${subscriptionId}`, {
       headers: { "Authorization": `Bearer ${accessToken}` },
     });
 
@@ -195,12 +199,8 @@ async function handlePaypalWebhook(request: Request, env: Env): Promise<Response
   const authAlgo = request.headers.get("PAYPAL-AUTH-ALGO") || "";
   const transmissionSig = request.headers.get("PAYPAL-TRANSMISSION-SIG") || "";
 
-  const paypalUrl = env.PAYPAL_MODE === "sandbox"
-    ? "https://api.sandbox.paypal.com"
-    : "https://api.paypal.com";
-
   try {
-    const authResp = await fetch(`${paypalUrl}/v1/oauth2/token`, {
+    const authResp = await fetch(`${paypalBase(env)}/v1/oauth2/token`, {
       method: "POST",
       headers: {
         "Authorization": `Basic ${btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`)}`,
@@ -212,7 +212,7 @@ async function handlePaypalWebhook(request: Request, env: Env): Promise<Response
     if (!authResp.ok) return jsonResponse({ error: "PayPal auth failed" }, 500);
     const { access_token } = await authResp.json() as any;
 
-    const verifyResp = await fetch(`${paypalUrl}/v1/notifications/verify-webhook-signature`, {
+    const verifyResp = await fetch(`${paypalBase(env)}/v1/notifications/verify-webhook-signature`, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${access_token}`,
@@ -237,13 +237,23 @@ async function handlePaypalWebhook(request: Request, env: Env): Promise<Response
 
     const event = JSON.parse(body);
     const eventType: string = event.event_type || "";
-    const subscriptionId: string = event.resource?.id || event.resource?.billing_agreement_id || "";
+    const resource = event.resource || {};
 
+    // Legacy subscription events
+    const subscriptionId: string = resource?.id || resource?.billing_agreement_id || "";
     if (
       (eventType === "BILLING.SUBSCRIPTION.CANCELLED" || eventType === "BILLING.SUBSCRIPTION.PAYMENT.FAILED") &&
       subscriptionId
     ) {
       await removeProUserBySubscriptionId(env.DB, subscriptionId);
+    }
+
+    // One-time payment events
+    if (eventType === "PAYMENT.CAPTURE.COMPLETED") {
+      await onCaptureCompleted(env, resource);
+    }
+    if (eventType === "PAYMENT.CAPTURE.REFUNDED") {
+      await onCaptureRefunded(env, resource);
     }
 
     return jsonResponse({ received: true });
@@ -254,12 +264,19 @@ async function handlePaypalWebhook(request: Request, env: Env): Promise<Response
 
 async function handleCheckPro(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  const email = (url.searchParams.get("email") || "").toLowerCase().trim();
+  const email = normalizeEmail(url.searchParams.get("email"));
   if (!email) {
-    return jsonResponse({ is_pro: false });
+    return jsonResponse({ is_pro: false, pro: false, used: 0, limit: FREE_CHARS });
   }
   const pro = await isProUser(env.DB, email);
-  return jsonResponse({ is_pro: pro, email });
+  const used = await getTodayUsage(env.DB, email);
+  return jsonResponse({
+    is_pro: pro,
+    pro,
+    email,
+    used,
+    limit: pro ? PRO_CHARS : FREE_CHARS,
+  });
 }
 
 // ============ MAIN EXPORT ============
@@ -269,7 +286,6 @@ export default {
     const url = new URL(request.url);
     const method = request.method;
 
-    // Handle CORS preflight
     if (method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
@@ -297,7 +313,23 @@ export default {
         return await handleCheckPro(request, env);
       }
 
-      // 404 for unmatched API routes
+      // ---- one-time checkout + refunds ----
+      if (url.pathname === "/api/order" && method === "POST") {
+        return await handleOrder(request, env);
+      }
+      if (url.pathname === "/api/capture" && method === "POST") {
+        return await handleCapture(request, env);
+      }
+      if (url.pathname === "/api/refund-request" && method === "POST") {
+        return await handleRefundRequest(request, env);
+      }
+      if (url.pathname === "/api/refund-reasons" && method === "GET") {
+        return handleRefundReasons();
+      }
+      if (url.pathname === "/api/refund/approve" && method === "POST") {
+        return await handleRefundApprove(request, env);
+      }
+
       return jsonResponse({ error: "Not found" }, 404);
     } catch (e: any) {
       console.error("Worker error:", e);
