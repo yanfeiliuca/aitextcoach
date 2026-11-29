@@ -1,0 +1,23 @@
+# aitextcoach · Worker 部署配置模板（复制为 wrangler.toml 后填 id）
+name = "aitextcoach-api"
+main = "worker-paypal-one-time.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+PAYPAL_MODE = "sandbox"      # 上线时改 "live"
+PRO_PRICE = "9.90"
+AUTO_REFUND = "true"         # 14 天内自动退款；设 "false" 则只登记、由你人工审批
+REFUND_DAYS = "14"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "aitextcoach-db"
+database_id = "<填你的 D1 database_id>"
+migrations_dir = "."
+
+# secrets（不要写进本文件，用命令设置）
+#   npx wrangler secret put DS_API_KEY
+#   npx wrangler secret put PAYPAL_CLIENT_ID
+#   npx wrangler secret put PAYPAL_SECRET
+#   npx wrangler secret put PAYPAL_WEBHOOK_ID
+#   npx wrangler secret put STATS_TOKEN
