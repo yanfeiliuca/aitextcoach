@@ -306,7 +306,7 @@
       <div class="space-y-3 text-sm text-muted mb-6">
         <div class="flex items-center gap-3"><svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg> 5,000 characters/day</div>
         <div class="flex items-center gap-3"><svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg> All 5 writing styles</div>
-        <div class="flex items-center gap-3"><svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg> Cancel anytime</div>
+        <div class="flex items-center gap-3"><svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg> 14-day refund policy</div>
       </div>
 
       <div class="mb-4">
@@ -355,7 +355,7 @@
     function loadPayPalSDK() {
       if (paypalLoaded) return;
       const script = document.createElement('script');
-      script.src = `https://www.paypal.com/sdk/js?client-id=${appConfig.paypalClientId}&currency=${appConfig.currency || 'USD'}&components=buttons`;
+      script.src = `https://www.paypal.com/sdk/js?client-id=${appConfig.paypalClientId}&currency=${appConfig.currency || 'USD'}&components=buttons&disable-funding=paylater`;
       script.setAttribute('data-sdk-integration-source', 'button-factory');
       script.onload = () => { paypalLoaded = true; };
       script.onerror = () => { 
