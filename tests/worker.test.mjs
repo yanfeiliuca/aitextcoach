@@ -53,6 +53,7 @@ function mockFetch() {
     if (u.endsWith('/v1/oauth2/token')) return new Response(JSON.stringify({ access_token: 'T' }), { status: 200 });
     if (u.endsWith('/v2/checkout/orders') && init.method === 'POST') {
       calls.order++;
+      if (opts.orderFails) return new Response(JSON.stringify({ name: 'INVALID_REQUEST' }), { status: 400 });
       return new Response(JSON.stringify({ id: 'ORDER-1' }), { status: 200 });
     }
     if (u.includes('/v2/payments/captures/') && u.endsWith('/refund')) {
@@ -323,6 +324,42 @@ await t('webhook: refund event revokes Pro', async () => {
   });
   const pro = await (await call(e, '/api/check-pro?email=web@example.com')).json();
   eq(pro.is_pro, false, 'revoked');
+});
+
+await t('funnel: order_created is logged to click_stats', async () => {
+  const e = env();
+  const r = await call(e, '/api/order', { method: 'POST', body: { email: 'buyer@example.com' } });
+  eq(r.status, 200, 'order ok');
+  const row = await e.DB.prepare("SELECT count FROM click_stats WHERE button_type = 'order_created'").first();
+  eq(row?.count, 1, 'order_created count');
+  const stats = await (await call(e, '/api/stats')).json();
+  eq(stats.today.order_created, 1, 'visible through /api/stats');
+});
+
+await t('funnel: failed order logs order_failed, not order_created', async () => {
+  opts = { orderFails: true };
+  const e = env();
+  const r = await call(e, '/api/order', { method: 'POST', body: { email: 'buyer@example.com' } });
+  eq(r.status, 502, 'status');
+  const failed = await e.DB.prepare("SELECT count FROM click_stats WHERE button_type = 'order_failed'").first();
+  const created = await e.DB.prepare("SELECT count FROM click_stats WHERE button_type = 'order_created'").first();
+  eq(failed?.count, 1, 'order_failed');
+  eq(created ?? null, null, 'no order_created');
+});
+
+await t('funnel: repeated orders increment the counter', async () => {
+  const e = env();
+  await call(e, '/api/order', { method: 'POST', body: { email: 'buyer@example.com' } });
+  await call(e, '/api/order', { method: 'POST', body: { email: 'buyer@example.com' } });
+  const row = await e.DB.prepare("SELECT count FROM click_stats WHERE button_type = 'order_created'").first();
+  eq(row?.count, 2, 'two orders');
+});
+
+await t('funnel: PayPal button has onClick tracking', async () => {
+  const html = readFileSync(join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  if (!/onClick:\s*function\(\)\s*\{[\s\S]*?trackClick\('paypal_click'\)/.test(html)) {
+    throw new Error('onClick paypal_click tracking missing from public/index.html');
+  }
 });
 
 console.log(`\n结果：${pass} 通过 / ${fail} 失败\n`);

@@ -13,6 +13,7 @@ import {
   openRefundForOrder,
   getRefundRequest,
   setRefundRequestStatus,
+  trackClick,
 } from "./db";
 import { jsonResponse, normalizeEmail, isEmail } from "./http";
 
@@ -88,7 +89,13 @@ export async function handleOrder(request: Request, env: Env): Promise<Response>
   });
 
   const data = (await res.json()) as any;
-  if (!res.ok) return jsonResponse({ error: "order_failed", detail: data }, 502);
+  if (!res.ok) {
+    await trackClick(env.DB, "order_failed");
+    return jsonResponse({ error: "order_failed", detail: data }, 502);
+  }
+
+  // Funnel visibility: a created order is a real intent signal even if the buyer abandons PayPal.
+  await trackClick(env.DB, "order_created");
   return jsonResponse({ id: data.id, amount, currency: "USD" });
 }
 

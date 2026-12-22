@@ -429,6 +429,10 @@
           label: 'paypal',
           height: 45
         },
+        // Funnel visibility: this fires on the actual PayPal/Card button, not on the modal opening
+        onClick: function() {
+          trackClick('paypal_click');
+        },
         // One-time payment: the server decides the price, the browser never sends an amount
         createOrder: async function() {
           const email = (document.getElementById('paypalEmail').value || '').trim().toLowerCase();
