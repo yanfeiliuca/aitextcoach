@@ -28,7 +28,11 @@ jobs:
       - run: npm ci
 
       - name: Deploy to Cloudflare Pages
-        run: npx wrangler pages deploy public --project-name=aitextcoach --branch=main
+        # wrangler.toml is the Worker config (has "main"); Pages rejects a config with both
+        # "main" and "pages_build_output_dir", so deploy Pages without it (runner-only, repo file untouched).
+        run: |
+          mv wrangler.toml wrangler.worker.toml
+          npx wrangler pages deploy public --project-name=aitextcoach --branch=main
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
