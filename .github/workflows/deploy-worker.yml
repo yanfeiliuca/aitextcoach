@@ -33,11 +33,11 @@ jobs:
 
       - run: npm ci
 
-      - name: Type-check and compile (tests import dist/index.js)
-        run: npx tsc -p tsconfig.json
+      - name: Type-check
+        run: npx tsc -p tsconfig.json --noEmit
 
       - name: Run behavioural tests (no network, no credentials)
-        run: node tests/worker.test.mjs
+        run: npm test
 
       - name: Deploy Worker
         run: npx wrangler deploy
