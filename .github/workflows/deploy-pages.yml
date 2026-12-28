@@ -1,0 +1,38 @@
+name: Deploy Pages
+
+# Deploys the static site (public/) to Cloudflare Pages whenever main changes
+# files under public/. Separate from the Worker deploy so a content-only
+# change doesn't redeploy the API, and vice versa.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/**"
+      - ".github/workflows/deploy-pages.yml"
+
+concurrency:
+  group: deploy-pages-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - run: npm ci
+
+      - name: Deploy to Cloudflare Pages
+        # wrangler.toml is the Worker config (has "main"); Pages rejects a config with both
+        # "main" and "pages_build_output_dir", so deploy Pages without it (runner-only, repo file untouched).
+        run: |
+          mv wrangler.toml wrangler.worker.toml
+          npx wrangler pages deploy public --project-name=aitextcoach --branch=main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
