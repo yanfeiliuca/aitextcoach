@@ -6,6 +6,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types",
+    "build": "tsc -p tsconfig.json --noEmit && npm run build:test",
     "build:test": "wrangler deploy --dry-run --outdir=dist",
     "test": "npm run build:test && node tests/worker.test.mjs"
   },
