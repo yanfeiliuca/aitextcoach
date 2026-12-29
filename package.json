@@ -6,7 +6,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types",
-    "build:test": "wrangler deploy --dry-run --outdir=dist",
+    "build": "tsc -p tsconfig.json --noEmit && npm run build:test",
+    "build:test": "node -e \"require('node:module').createRequire(require.resolve('wrangler'))('esbuild').buildSync({ entryPoints: ['src/index.ts'], bundle: true, format: 'esm', target: 'es2022', outfile: 'dist/index.js' })\"",
     "test": "npm run build:test && node tests/worker.test.mjs"
   },
   "devDependencies": {
